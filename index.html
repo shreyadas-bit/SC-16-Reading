@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practice - Size, Growth, and Demand Drivers</title>
+  <style>
+    :root {
+      --bg: #f4f3f5;
+      --surface: #ffffff;
+      --panel: #e8e6df;
+      --ink: #000000;
+      --muted: #3b3d42;
+      --border: #2b2d30;
+      --accent-bg: #091f2c;
+      --accent-ink: #ffffff;
+      --ok-bg: #dcebf5;
+      --ok-border: #2a446f;
+      --warn-bg: #f7e4dd;
+      --warn-border: #73391d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .activity {
+      max-width: 900px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 20px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent-bg);
+      color: var(--accent-ink);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .progress {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-label {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .card-text {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .choices-label {
+      margin: 0 0 8px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    button {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--panel);
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--accent-bg);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .choice-btn.used-wrong {
+      border-style: dashed;
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+
+    .feedback {
+      border-left: 4px solid var(--border);
+      background: var(--bg);
+      padding: 12px 14px;
+      border-radius: 4px;
+      margin-bottom: 14px;
+      min-height: 48px;
+    }
+
+    .feedback.is-correct {
+      background: var(--ok-bg);
+      border-left-color: var(--ok-border);
+    }
+
+    .feedback.is-retry {
+      background: var(--warn-bg);
+      border-left-color: var(--warn-border);
+    }
+
+    .feedback p {
+      margin: 0;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      background: var(--accent-bg);
+      color: var(--accent-ink);
+      border-color: var(--accent-bg);
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      background: #17374a;
+    }
+
+    .summary {
+      padding: 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .summary h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="activity" aria-labelledby="activity-title">
+    <div class="badge" id="badge-text"></div>
+    <h1 id="activity-title"></h1>
+    <p class="progress" id="progress-text"></p>
+
+    <section id="play-view">
+      <div class="card">
+        <div class="card-label" id="item-label"></div>
+        <p class="card-text" id="item-text"></p>
+      </div>
+
+      <p class="choices-label" id="choices-prompt"></p>
+      <div class="choices" id="choices-group" role="group" aria-labelledby="choices-prompt"></div>
+
+      <div class="feedback" id="feedback-region" role="status" aria-live="polite">
+        <p id="feedback-text"></p>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="primary-btn" id="next-btn" hidden></button>
+      </div>
+    </section>
+
+    <section class="summary" id="summary-view" hidden aria-live="polite">
+      <h2 id="summary-score"></h2>
+      <p id="summary-note"></p>
+      <button type="button" class="primary-btn" id="retry-btn"></button>
+    </section>
+  </main>
+
+  <script>
+    const CONFIG = {
+      label: "Practice - not graded",
+      title: "Size, Growth, and Demand Drivers",
+      itemLabel: "Item to classify",
+      choicesPrompt: "Choose the category that best fits this item:",
+      retryPrompt: "Not quite. Try one more time.",
+      nextLabel: "Next item",
+      finishLabel: "See summary",
+      summaryPrefix: "You placed {correct} of {total} correctly",
+      summaryNote: "Standalone practice only. No answers are stored.",
+      tryAgainLabel: "Try again",
+      categories: [
+        "Top-down estimate",
+        "Bottom-up estimate",
+        "Growth rate",
+        "Category trend",
+        "Demand driver",
+        "Secondary research",
+        "Primary research"
+      ],
+      items: [
+        {
+          text: "Narrowing an $80 million national helmet report by 25% to estimate commuter helmets at $20 million.",
+          category: "Top-down estimate",
+          explanation: "A top-down estimate starts with a broader published total and narrows it to a smaller group."
+        },
+        {
+          text: "Multiplying 250,000 commuters by one helmet each and a $76 average price to reach $19 million.",
+          category: "Bottom-up estimate",
+          explanation: "A bottom-up estimate builds market size from buyer counts, units, and average price."
+        },
+        {
+          text: "Calculating a 25% rise after helmet sales move from $64 million to $80 million.",
+          category: "Growth rate",
+          explanation: "A growth rate expresses the change from one period to the next as a share of the earlier figure."
+        },
+        {
+          text: "Folding helmets taking a larger share of sales for three years in a row.",
+          category: "Category trend",
+          explanation: "A category trend is a shift in what buyers choose that continues across several periods."
+        },
+        {
+          text: "New bicycle lanes or higher fuel prices prompting commuters to buy more helmets.",
+          category: "Demand driver",
+          explanation: "A demand driver is a reason customers buy more or less of a product."
+        },
+        {
+          text: "A published market report that states total category sales.",
+          category: "Secondary research",
+          explanation: "Secondary research is information someone else has already published."
+        },
+        {
+          text: "A survey you run yourself to measure the share of commuters among buyers.",
+          category: "Primary research",
+          explanation: "Primary research is information you collect yourself, such as a survey."
+        }
+      ]
+    };
+
+    (function init() {
+      const state = {
+        index: 0,
+        attempts: 0,
+        correctCount: 0,
+        triedWrong: new Set(),
+        locked: false
+      };
+
+      const badgeEl = document.getElementById("badge-text");
+      const titleEl = document.getElementById("activity-title");
+      const progressEl = document.getElementById("progress-text");
+      const itemLabelEl = document.getElementById("item-label");
+      const itemTextEl = document.getElementById("item-text");
+      const choicesPromptEl = document.getElementById("choices-prompt");
+      const choicesGroupEl = document.getElementById("choices-group");
+      const feedbackEl = document.getElementById("feedback-region");
+      const feedbackTextEl = document.getElementById("feedback-text");
+      const nextBtn = document.getElementById("next-btn");
+      const playView = document.getElementById("play-view");
+      const summaryView = document.getElementById("summary-view");
+      const summaryScoreEl = document.getElementById("summary-score");
+      const summaryNoteEl = document.getElementById("summary-note");
+      const retryBtn = document.getElementById("retry-btn");
+
+      badgeEl.textContent = CONFIG.label;
+      titleEl.textContent = CONFIG.title;
+      itemLabelEl.textContent = CONFIG.itemLabel;
+      choicesPromptEl.textContent = CONFIG.choicesPrompt;
+      summaryNoteEl.textContent = CONFIG.summaryNote;
+      retryBtn.textContent = CONFIG.tryAgainLabel;
+
+      function renderItem() {
+        const item = CONFIG.items[state.index];
+        state.attempts = 0;
+        state.triedWrong.clear();
+        state.locked = false;
+
+        progressEl.textContent = `Item ${state.index + 1} of ${CONFIG.items.length}`;
+        itemTextEl.textContent = item.text;
+        feedbackEl.className = "feedback";
+        feedbackTextEl.textContent = "";
+        nextBtn.hidden = true;
+
+        choicesGroupEl.innerHTML = "";
+        CONFIG.categories.forEach((cat) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "choice-btn";
+          btn.textContent = cat;
+          btn.setAttribute("aria-pressed", "false");
+          btn.addEventListener("click", () => handleChoice(cat, btn));
+          choicesGroupEl.appendChild(btn);
+        });
+      }
+
+      function disableAllChoices() {
+        choicesGroupEl.querySelectorAll("button").forEach((b) => {
+          b.disabled = true;
+        });
+      }
+
+      function handleChoice(chosenCategory, btn) {
+        if (state.locked) return;
+        const item = CONFIG.items[state.index];
+        state.attempts += 1;
+
+        if (chosenCategory === item.category) {
+          state.locked = true;
+          state.correctCount += 1;
+          btn.setAttribute("aria-pressed", "true");
+          disableAllChoices();
+          feedbackEl.className = "feedback is-correct";
+          feedbackTextEl.textContent = `Correct. ${item.explanation}`;
+          nextBtn.textContent = state.index === CONFIG.items.length - 1 ? CONFIG.finishLabel : CONFIG.nextLabel;
+          nextBtn.hidden = false;
+          nextBtn.focus();
+          return;
+        }
+
+        state.triedWrong.add(chosenCategory);
+        btn.classList.add("used-wrong");
+        btn.disabled = true;
+
+        if (state.attempts === 1) {
+          feedbackEl.className = "feedback is-retry";
+          feedbackTextEl.textContent = CONFIG.retryPrompt;
+        } else {
+          state.locked = true;
+          disableAllChoices();
+          feedbackEl.className = "feedback is-retry";
+          feedbackTextEl.textContent = `Category: ${item.category}. ${item.explanation}`;
+          nextBtn.textContent = state.index === CONFIG.items.length - 1 ? CONFIG.finishLabel : CONFIG.nextLabel;
+          nextBtn.hidden = false;
+          nextBtn.focus();
+        }
+      }
+
+      nextBtn.addEventListener("click", () => {
+        if (state.index < CONFIG.items.length - 1) {
+          state.index += 1;
+          renderItem();
+          const firstBtn = choicesGroupEl.querySelector("button");
+          if (firstBtn) firstBtn.focus();
+        } else {
+          playView.hidden = true;
+          summaryView.hidden = false;
+          summaryScoreEl.textContent = CONFIG.summaryPrefix
+            .replace("{correct}", String(state.correctCount))
+            .replace("{total}", String(CONFIG.items.length));
+          retryBtn.focus();
+        }
+      });
+
+      retryBtn.addEventListener("click", () => {
+        state.index = 0;
+        state.correctCount = 0;
+        summaryView.hidden = true;
+        playView.hidden = false;
+        renderItem();
+        const firstBtn = choicesGroupEl.querySelector("button");
+        if (firstBtn) firstBtn.focus();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !nextBtn.hidden) {
+          nextBtn.focus();
+        }
+      });
+
+      renderItem();
+    })();
+  </script>
+</body>
+</html>
